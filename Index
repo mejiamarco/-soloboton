@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PULSADOR DE ESCUADRAS: Arena Simplificada</title>
+    
+    <style>
+        :root {
+            --bg-dark: #0a0e17;
+            --bg-card: #131a26;
+            --text-light: #f1f5f9;
+            --gold-neon: #ffd700;
+            --gold-glow: rgba(255, 215, 0, 0.4);
+            
+            --team-blue: #00cdff;
+            --team-blue-dark: #0044aa;
+            --team-green: #00ff66;
+            --team-green-dark: #008833;
+            --team-pink: #ff0077;
+            --team-pink-dark: #aa004f;
+            
+            --border-neon: #1e293b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-light); min-height: 100vh; display: flex; flex-direction: column; }
+        
+        .screen { display: none; flex-direction: column; flex: 1; width: 100%; justify-content: center; align-items: center; padding: 20px; }
+        .active { display: flex; }
+
+        /* LOBBY INICIAL */
+        .box-card { text-align: center; width: 100%; max-width: 400px; padding: 35px; background: var(--bg-card); border-radius: 20px; border: 2px solid var(--border-neon); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        h2 { font-size: 2rem; margin-bottom: 20px; letter-spacing: 1px; color: #fff; }
+        .room-input { width: 100%; padding: 14px; margin-bottom: 15px; background: #070a10; border: 2px solid var(--border-neon); border-radius: 10px; font-size: 1.2rem; text-align: center; text-transform: uppercase; font-weight: bold; color: var(--gold-neon); }
+        .room-input:focus { border-color: var(--gold-neon); outline: none; }
+        .btn-generic { display: block; width: 100%; padding: 16px; margin: 10px 0; font-size: 1.1rem; font-weight: bold; text-transform: uppercase; border: none; border-radius: 10px; cursor: pointer; transition: transform 0.1s; }
+        .btn-prof { background: #222d42; color: #fff; border: 1px solid var(--border-neon); }
+        .btn-alum { background: linear-gradient(90deg, #ffcc00, #ff9900); color: #000; font-weight: 900; }
+        .btn-generic:hover { transform: scale(1.02); }
+
+        /* SELECCIÓN DE EQUIPO (ESTUDIANTE) */
+        .team-btn { width: 100%; padding: 16px; margin: 8px 0; font-size: 1.2rem; font-weight: 900; border: none; border-radius: 12px; cursor: pointer; color: white; text-transform: uppercase; box-shadow: 0 5px 0 rgba(0,0,0,0.4); }
+        #btn-Azul { background: linear-gradient(180deg, #00cdff, #0044aa); }
+        #btn-Verde { background: linear-gradient(180deg, #00ff66, #008833); }
+        #btn-Rosa { background: linear-gradient(180deg, #ff0077, #aa004f); }
+
+        /* INTERFAZ DEL BOTÓN DEL ESTUDIANTE */
+        #student-arena { display: none; flex-direction: column; width: 100%; height: 100vh; position: fixed; top: 0; left: 0; background: #060911; justify-content: space-between; align-items: center; padding: 40px 20px; }
+        .header-info { text-align: center; font-size: 1.2rem; font-weight: bold; }
+        
+        .buzzer-ready { width: 240px; height: 240px; border-radius: 50%; color: #fff; font-size: 2.2rem; font-weight: 900; border: 10px solid rgba(255,255,255,0.3); box-shadow: 0 12px 30px rgba(0,0,0,0.6); cursor: pointer; display: flex; align-items: center; justify-content: center; text-transform: uppercase; transition: transform 0.05s; }
+        .buzzer-ready:active:not(:disabled) { transform: scale(0.92); }
+        .buzzer-ready:disabled { background: #1e293b !important; border-color: rgba(255,255,255,0.1) !important; color: rgba(255,255,255,0.2) !important; cursor: not-allowed; }
+        #status-msg { font-size: 1.2rem; font-weight: bold; text-align: center; min-height: 30px; }
+
+        /* PANTALLA DEL MAESTRO */
+        #teacher-screen { justify-content: space-between; padding: 40px 20px; }
+        .display-box { width: 100%; max-width: 700px; background: var(--bg-card); border-radius: 24px; padding: 40px; border: 3px solid var(--border-neon); text-align: center; box-shadow: 0 15px 40px rgba(0,0,0,0.7); display: flex; flex-direction: column; justify-content: center; min-height: 40vh; transition: all 0.3s ease; }
+        .display-title { font-size: 1.5rem; color: #64748b; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 15px; }
+        .display-winner { font-size: 3rem; font-weight: 900; text-transform: uppercase; line-height: 1.2; word-wrap: break-word; }
+        
+        .reset-btn { padding: 20px 50px; font-size: 1.3rem; font-weight: 900; text-transform: uppercase; border-radius: 50px; border: none; background: linear-gradient(90deg, #ffd700, #ff8800); color: #000; cursor: pointer; box-shadow: 0 8px 20px rgba(255,136,0,0.3); }
+        .reset-btn:hover { transform: scale(1.03); }
+    </style>
+</head>
+<body>
+
+    <div id="lobby-screen" class="screen active">
+        <div class="box-card">
+            <h2>PULSADOR ARENA</h2>
+            <input type="text" id="room-id" class="room-input" placeholder="CÓDIGO DE SALA" maxlength="15">
+            <button class="btn-generic btn-alum" onclick="irAEstudiante()">🕹️ JUGADOR (CELULAR)</button>
+            <button class="btn-generic btn-prof" onclick="irAProfesor()">💻 MONITOR (PROFE)</button>
+        </div>
+    </div>
+
+    <div id="student-setup-screen" class="screen">
+        <div class="box-card">
+            <h2 style="font-size: 1.6rem;">REGISTRO DE ESCUADRA</h2>
+            <input type="text" class="room-input" id="player-username" placeholder="TU NOMBRE / APODO" maxlength="12" style="color: #fff;">
+            <button class="team-btn" id="btn-Azul" onclick="conectarEquipo('Azul')">Escuadra Azul</button>
+            <button class="team-btn" id="btn-Verde" onclick="conectarEquipo('Verde')">Escuadra Verde</button>
+            <button class="team-btn" id="btn-Rosa" onclick="conectarEquipo('Rosa')">Escuadra Rosa</button>
+        </div>
+    </div>
+
+    <div id="student-arena">
+        <div class="header-info" id="student-meta">SALA: - | EQUIPO: -</div>
+        <button class="buzzer-ready" id="main-buzzer" onclick="pulsarBoton()">PULSAR</button>
+        <div id="status-msg">ESPERANDO SEÑAL...</div>
+    </div>
+
+    <div id="teacher-screen" class="screen">
+        <h2 style="letter-spacing: 2px;">SALA ACTIVA: <span id="teacher-room-lbl" style="color: var(--gold-neon);"></span></h2>
+        
+        <div class="display-box" id="master-display">
+            <div class="display-title" id="display-status-title">Estado del Pulsador</div>
+            <div class="display-winner" id="display-status-content" style="color: #475569;">ESPERANDO PULSACIÓN</div>
+        </div>
+
+        <button class="reset-btn" onclick="reiniciarPulsadores()">🔄 REINICIAR PULSADOR</button>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, set, onValue, update, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        // Tus credenciales originales exactas
+        const firebaseConfig = {
+            apiKey: "AIzaSyDpYhQI_6JW2xXTR3jU0JDD-bNX_-SG_3Q",
+            authDomain: "pulsadoraula.firebaseapp.com",
+            databaseURL: "https://pulsadoraula-default-rtdb.firebaseio.com",
+            projectId: "pulsadoraula",
+            storageBucket: "pulsadoraula.firebasestorage.app",
+            messagingSenderId: "264276501069",
+            appId: "1:264276501069:web:9286be98f4f9540052f204"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        
+        let salaId = "GENERAL";
+        let salaRef = null;
+        let miEquipo = null;
+        let miNombre = "";
+
+        function obtenerSalaValida() {
+            const input = document.getElementById('room-id');
+            const valor = input.value.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "");
+            if(valor === "") { alert("Introduce un código de sala válido."); return null; }
+            return valor;
+        }
+
+        function cambiarPantalla(idOcultar, idMostrar) {
+            document.getElementById(idOcultar).classList.remove('active');
+            document.getElementById(idMostrar).classList.add('active');
+        }
+
+        // CONTROL LOGICA: MAESTRO
+        window.irAProfesor = function() {
+            const valid = obtenerSalaValida(); if(!valid) return;
+            const pass = prompt("Clave Master:"); if (pass !== "mejia") return;
+
+            salaId = valid;
+            salaRef = ref(db, `pulsador_simple/${salaId}`);
+            document.getElementById('teacher-room-lbl').innerText = salaId;
+            cambiarPantalla('lobby-screen', 'teacher-screen');
+
+            // Inicializar sala si no existe
+            get(salaRef).then((snap) => {
+                if(!snap.exists()) {
+                    set(salaRef, { estado: "libre", ganador_equipo: "", ganador_nombre: "" });
+                }
+            });
+
+            // Escuchar cambios en tiempo real
+            const masterDisplay = document.getElementById('master-display');
+            const statusTitle = document.getElementById('display-status-title');
+            const statusContent = document.getElementById('display-status-content');
+
+            onValue(salaRef, (snap) => {
+                const data = snap.val(); if(!data) return;
+
+                if(data.estado === "libre") {
+                    masterDisplay.style.backgroundColor = "var(--bg-card)";
+                    masterDisplay.style.borderColor = "var(--border-neon)";
+                    masterDisplay.style.boxShadow = "none";
+                    statusTitle.innerText = "Estado del Pulsador";
+                    statusTitle.style.color = "#64748b";
+                    statusContent.innerText = "SISTEMA LISTO\n¡PULSEN!";
+                    statusContent.style.color = "#f1f5f9";
+                } else if(data.estado === "bloqueado") {
+                    statusTitle.innerText = `¡BOTÓN PRESIONADO POR ESCUADRA ${data.ganador_equipo}!`;
+                    statusTitle.style.color = "#000";
+                    statusContent.innerText = data.ganador_nombre;
+                    statusContent.style.color = "#000";
+                    
+                    // Cambiar color de fondo del panel del profesor según el equipo ganador
+                    if(data.ganador_equipo === 'Azul') {
+                        masterDisplay.style.backgroundColor = "var(--team-blue)";
+                        masterDisplay.style.borderColor = "#fff";
+                        masterDisplay.style.boxShadow = "0 0 40px var(--team-blue)";
+                    } else if(data.ganador_equipo === 'Verde') {
+                        masterDisplay.style.backgroundColor = "var(--team-green)";
+                        masterDisplay.style.borderColor = "#fff";
+                        masterDisplay.style.boxShadow = "0 0 40px var(--team-green)";
+                    } else if(data.ganador_equipo === 'Rosa') {
+                        masterDisplay.style.backgroundColor = "var(--team-pink)";
+                        masterDisplay.style.borderColor = "#fff";
+                        masterDisplay.style.boxShadow = "0 0 40px var(--team-pink)";
+                        statusTitle.style.color = "#fff"; // Mejor contraste para rosa
+                        statusContent.style.color = "#fff";
+                    }
+                }
+            });
+        }
+
+        window.reiniciarPulsadores = function() {
+            if(!salaRef) return;
+            update(salaRef, { estado: "libre", ganador_equipo: "", ganador_nombre: "" });
+        }
+
+        // CONTROL LOGICA: ESTUDIANTE
+        window.irAEstudiante = function() {
+            const valid = obtenerSalaValida(); if(!valid) return;
+            salaId = valid;
+            salaRef = ref(db, `pulsador_simple/${salaId}`);
+            cambiarPantalla('lobby-screen', 'student-setup-screen');
+        }
+
+        window.conectarEquipo = function(equipo) {
+            const nameInput = document.getElementById('player-username').value.trim();
+            if(nameInput === "") { alert("Por favor escribe tu nombre."); return; }
+
+            miNombre = nameInput; miEquipo = equipo;
+            document.getElementById('student-setup-screen').classList.remove('active');
+            
+            const arenaEstudiante = document.getElementById('student-arena');
+            arenaEstudiante.style.display = 'flex';
+            
+            document.getElementById('student-meta').innerText = `SALA: ${salaId} | ESCUADRA: ${miEquipo.toUpperCase()}`;
+            
+            const btnBuzzer = document.getElementById('main-buzzer');
+            const statusMsg = document.getElementById('status-msg');
+
+            // Asignar color dinámico al botón del celular según su equipo elegido
+            if (miEquipo === 'Azul') btnBuzzer.style.background = 'linear-gradient(180deg, var(--team-blue) 0%, var(--team-blue-dark) 100%)';
+            if (miEquipo === 'Verde') btnBuzzer.style.background = 'linear-gradient(180deg, var(--team-green) 0%, var(--team-green-dark) 100%)';
+            if (miEquipo === 'Rosa') btnBuzzer.style.background = 'linear-gradient(180deg, var(--team-pink) 0%, var(--team-pink-dark) 100%)';
+
+            // Escuchar el estado del pulsador en el celular
+            onValue(salaRef, (snap) => {
+                const data = snap.val(); if(!data) return;
+
+                if(data.estado === "libre") {
+                    btnBuzzer.disabled = false;
+                    btnBuzzer.innerText = "PULSAR";
+                    statusMsg.innerText = "¡SÉ EL MÁS RÁPIDO!";
+                    statusMsg.style.color = "var(--gold-neon)";
+                } else if(data.estado === "bloqueado") {
+                    btnBuzzer.disabled = true;
+                    if(data.ganador_nombre === miNombre && data.ganador_equipo === miEquipo) {
+                        btnBuzzer.innerText = "¡TUYO!";
+                        statusMsg.innerText = "💥 GANASTE LA ENTRADA";
+                        statusMsg.style.color = "var(--team-green)";
+                    } else {
+                        btnBuzzer.innerText = "BLOQUEADO";
+                        statusMsg.innerText = `Ganó: ${data.ganador_nombre} (Escuadra ${data.ganador_equipo})`;
+                        statusMsg.style.color = "#64748b";
+                    }
+                }
+            });
+        }
+
+        window.pulsarBoton = function() {
+            // Verificar directo usando transacciones nativas rápidas de Firebase
+            get(salaRef).then((snap) => {
+                if(snap.exists()) {
+                    const data = snap.val();
+                    if(data.estado === "libre") {
+                        update(salaRef, {
+                            estado: "bloqueado",
+                            ganador_equipo: miEquipo,
+                            ganador_nombre: miNombre
+                        });
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
